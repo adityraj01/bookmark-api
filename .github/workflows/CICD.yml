@@ -1,42 +1,58 @@
-# This workflow will build a Java project with Maven, and cache/restore any dependencies to improve the workflow execution time
-# For more information see: https://docs.github.com/en/actions/automating-builds-and-tests/building-and-testing-java-with-maven
-
-# This workflow uses actions that are not certified by GitHub.
-# They are provided by a third-party and are governed by
-# separate terms of service, privacy policy, and support
-# documentation.
+# This workflow will build a Java project with Maven, and cache/restore dependencies
+# to improve workflow execution time.
 
 name: CICD
 
 on:
-  workflow_dispatch: 
+  workflow_dispatch:
 
 jobs:
   code:
     runs-on: ubuntu-latest
     steps:
-      - name: clone the code
-        run: echo 'clonning the code'
-       
-  build:
-     needs : [code]
-      runs-on : ubuntu-latest
-      steps:
-        - name: Build using Docker
-          run: echo "Build using Docker"
+      - name: Check out the code
+        uses: actions/checkout@v4
 
-  test :
-    needs: [build]
-      runs-on: ubuntu-latest
-      steps:
-        - name: Running test case
-          run: echo "Tsting the app"
+  build:
+    needs: code
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out the code
+        uses: actions/checkout@v4
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+          cache: maven
+          cache-dependency-path: bookmarker-api/pom.xml
+      - name: Build the application
+        working-directory: bookmarker-api
+        run: ./mvnw clean package -DskipTests
+      - name: Build Docker image
+        working-directory: bookmarker-api
+        run: docker build -t bookmark-api .
+
+  test:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out the code
+        uses: actions/checkout@v4
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+          cache: maven
+          cache-dependency-path: bookmarker-api/pom.xml
+      - name: Run test cases
+        working-directory: bookmarker-api
+        run: ./mvnw test
 
   deploy:
-    needs: [build,test]
-      runs-on: ubuntu-latest
-      steps:
-        - name : Deploy i machin
-          run : echo "Deploying the App"
-
-    
+    needs: [build, test]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Deploy application
+        run: echo "Deployment target is not configured"
